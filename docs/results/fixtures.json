@@ -1,0 +1,62 @@
+[
+  {
+    "task": "租约",
+    "baseline": "fail",
+    "reference": "pass"
+  },
+  {
+    "task": "退避",
+    "baseline": "fail",
+    "reference": "pass"
+  },
+  {
+    "task": "过滤",
+    "baseline": "fail",
+    "reference": "pass"
+  },
+  {
+    "task": "分页",
+    "baseline": "fail",
+    "reference": "pass"
+  },
+  {
+    "task": "分位数",
+    "baseline": "fail",
+    "reference": "pass"
+  },
+  {
+    "task": "配额",
+    "baseline": "fail",
+    "reference": "pass"
+  },
+  {
+    "task": "批处理",
+    "baseline": "fail",
+    "reference": "pass"
+  },
+  {
+    "task": "优先级",
+    "baseline": "fail",
+    "reference": "pass"
+  },
+  {
+    "task": "路径",
+    "baseline": "fail",
+    "reference": "pass"
+  },
+  {
+    "task": "时间窗",
+    "baseline": "fail",
+    "reference": "pass"
+  },
+  {
+    "task": "合并",
+    "baseline": "fail",
+    "reference": "pass"
+  },
+  {
+    "task": "告警",
+    "baseline": "fail",
+    "reference": "pass"
+  }
+]

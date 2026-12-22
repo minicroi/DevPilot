@@ -1,0 +1,6 @@
+langgraph==0.6.11
+langchain-core==0.3.86
+langchain-text-splitters==0.3.11
+numpy==1.26.4
+onnxruntime==1.19.2
+tokenizers==0.20.3

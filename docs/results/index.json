@@ -1,0 +1,38 @@
+[
+  {
+    "incremental": 1.3361434160000005,
+    "full": 8.138442334,
+    "files": 18,
+    "changed": 1,
+    "refs": [
+      "requests/adapters.py:L461-L470",
+      "requests/adapters.py:L503-L511",
+      "requests/adapters.py:L373-L421",
+      "requests/adapters.py:L99-L110"
+    ]
+  },
+  {
+    "incremental": 1.3356325829999989,
+    "full": 9.210138417,
+    "files": 18,
+    "changed": 1,
+    "refs": [
+      "requests/utils.py:L457-L465",
+      "requests/cookies.py:L521-L539",
+      "requests/utils.py:L468-L476",
+      "requests/cookies.py:L542-L561"
+    ]
+  },
+  {
+    "incremental": 2.3389191670000002,
+    "full": 10.160699375,
+    "files": 18,
+    "changed": 1,
+    "refs": [
+      "requests/models.py:L698-L703",
+      "requests/models.py:L638-L657",
+      "requests/api.py:L118-L130",
+      "requests/sessions.py:L639-L649"
+    ]
+  }
+]

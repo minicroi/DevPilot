@@ -1,0 +1,97 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DevPilot · 代码工作台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fafbf9;color:#203531;font:14px system-ui;display:flex;height:100dvh}aside{width:270px;background:#112f2c;color:#e5efec;padding:28px 20px;display:flex;flex-direction:column;gap:12px}b{font-size:23px;letter-spacing:-1px}i{color:#a2f2c4;font-style:normal}button,label,select{cursor:pointer;border:1px solid #dae1dd;background:white;border-radius:9px;color:inherit;font:inherit;padding:9px 13px}button:hover,label:hover{filter:brightness(.94)}aside button,aside label{background:#21443f;border-color:#3a5953;text-align:center}small{opacity:.74;line-height:1.7}main{flex:1;min-width:0;display:flex;flex-direction:column}header{flex-wrap:wrap;padding:16px 5%;border-bottom:1px solid #e3e8e4;display:flex;align-items:center;gap:10px}header strong{margin-right:auto}#tree{overflow:auto;font:12px/2 monospace;overflow-wrap:anywhere;flex:1;color:#bbd6ce}article{overflow:auto;flex:1;padding:24px max(5%,(100% - 840px)/2)}h1{font-size:32px;margin:12vh 0 8px;letter-spacing:-1px}p{color:#687b75;line-height:1.8}footer{padding:12px 5% 20px;margin:auto;width:min(100%,940px)}textarea{resize:none;border:0;flex:1;font:15px/1.6 system-ui;outline:none}section{display:flex;align-items:end;padding:14px;background:white;border:1px solid #cbd9d3;border-radius:16px;box-shadow:0 4px 20px #13352909;margin:12px 0}.go{background:#12684e;color:white;border:none}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.75 system-ui;margin:12px 0 22px}.me{background:#e1f1e9;padding:12px 16px;border-radius:14px;margin-left:auto;width:fit-content;max-width:85%}#draft{background:#eaf3ef;padding:14px;border-radius:12px}#delta{font:13px/1.6 monospace;max-height:33vh;overflow:auto}#quick{display:flex;gap:6px;flex-wrap:wrap}#quick button{font-size:13px}button:disabled{opacity:.55} @media(max-width:740px){body{flex-direction:column}aside{width:100%;padding:10px;display:flex;flex-direction:row;flex-wrap:wrap;gap:6px}aside small,#tree,aside b{display:none}main{min-height:0}header{flex-wrap:wrap}h1{margin-top:3vh;font-size:24px}button,label,select{font-size:12px;padding:7px}}
+
+.trace{border:1px solid #ceded8;border-radius:12px;margin:12px 0;background:white;overflow:hidden}
+summary{cursor:pointer;padding:12px 15px;font-weight:550;overflow-wrap:anywhere}
+.trace>summary{color:#12684e;background:#edf6f1}
+.trace details{border-top:1px solid #e6efea}
+.trace details pre{font:12px/1.65 ui-monospace,monospace;max-height:320px;overflow:auto;background:#f6f8f7;padding:12px;margin:6px 14px 14px}
+.trace small{display:block;padding:4px 14px}
+.trace button{margin:10px 14px}
+.warn{color:#a44915;background:#fff7ed}
+</style>
+<aside><b><i>❯_</i> DevPilot</b><small>本地工作区</small>
+<label>＋ 导入文件夹<input hidden type=file webkitdirectory multiple id=folder></label>
+<label>↑ 导入 ZIP<input hidden type=file accept=".zip" id=zip></label>
+<button onclick="call('demo')">打开 TaskLens 示例</button>
+<small id=count>尚未导入</small><div id=tree></div><small>重新导入会替换当前副本。退出服务前请导出需要保留的修改。</small></aside>
+<main><header><strong>研发助手</strong><select id=mode><option value="">本地离线</option><option value="retrieve">① LangChain · 仅检索</option></select><select id=engine hidden aria-label="检索方式"><option value="tf">TF-IDF 词频</option><option value="dense">MiniLM 语义</option><option value="hybrid">混合检索 · RRF</option><option value="symbols">函数定位 · AST + BM25 + MiniLM</option><option value="python">混合检索 · 仅 Python</option></select><button onclick="call('test')">运行测试</button><button onclick="call('download')">导出副本 ↓</button></header>
+<article id=chat><h1>从一个代码仓库开始</h1><p>导入 Python 项目，或打开 TaskLens 示例。<br>离线可检索源码、查看结构、生成模块文档和语法测试。<br>配置模型后，可用自然语言分析代码并安排修改。</p></article>
+<footer><div id=draft hidden><strong>待确认的修改</strong><pre id=delta></pre><button onclick="call('discard')">放弃</button> <button onclick="call('test')">测试草稿</button> <button class=go onclick="call('apply')">应用到副本</button></div>
+<label id=rulebox hidden>本次约束（可选） <input id=rules style="width:70%" placeholder="禁止修改 tests/，修改前先跑测试，修改后必须通过测试"></label><div id=quick></div><section><textarea id=q rows=2 placeholder="搜索函数名，或输入研发任务…"></textarea><button class=go onclick="ask()">发送 ↑</button></section><small id=hint></small></footer></main>
+<script>
+const el=id=>document.getElementById(id)
+let version=0,busy=false,loaded=false
+function msg(t,m=false){let p=document.createElement('pre');p.textContent=t;if(m)p.className='me';el('chat').append(p);p.scrollIntoView({block:'end'})}
+function tip(){if(el('mode').value==='retrieve'){el('hint').textContent='本地检索 · 展开追踪查看排名与原文，不调用模型。';return}if(el('mode').value==='rag'){el('hint').textContent='单轮只读问答 · 最多发送 4 个检索片段，不携带历史，不执行工具。';return}el('hint').textContent=el('mode').value?'模型模式会将相关源码与对话发送到配置的接口。':'离线模式 · 关键词检索与模板生成，未调用大模型'}
+function shortcuts(){
+ el('rulebox').hidden=el('mode').value!=='edit'
+ el('quick').replaceChildren()
+ const rag=['retrieve','rag'].includes(el('mode').value)||el('mode').value==='model'
+ el('engine').hidden=!['retrieve','rag'].includes(el('mode').value)
+ for(let t of (rag?['README 项目介绍','崩溃之后怎样保证操作只做一次？','pending 和 X-Step 有什么关系？']:['查看项目结构','生成文档','生成测试'])){
+  const b=document.createElement('button');b.textContent=t;b.onclick=()=>{el('q').value=t;ask()};el('quick').append(b)
+ }
+ tip()
+}
+el('mode').onchange=shortcuts
+function showTrace(t){
+ const add=(parent,tag,text='')=>{const node=document.createElement(tag);node.textContent=text;parent.append(node);return node}
+ const box=add(el('chat'),'details');box.className='trace'
+ const cost=t.estimate==null?'':' · 估算 ¥'+t.estimate.toFixed(6)
+ const usage=t.input==null?'用量不完整':'输入 '+t.input+' / 输出 '+t.output+' tokens'
+ add(box,'summary','执行追踪 · '+t.calls+' 次模型请求 · '+usage+' · '+(t.ms/1000).toFixed(2)+' 秒'+cost)
+ if(cost)add(box,'small','按 Flash 高峰时段、输入缓存未命中估算，实际以账单为准。')
+ for(const [i,e] of t.events.entries()){
+   const row=add(box,'details')
+   const title=add(row,'summary',String(i+1).padStart(2,'0')+'   '+e.title+(e.ms==null?'':' · '+e.ms+' ms'))
+   if(e.warning)title.className='warn'
+   for(const [k,v] of Object.entries(e.details)){
+     add(row,'small',k)
+     if(k==='请求体'){
+       const {messages,...config}=v
+       add(row,'pre',JSON.stringify(config,null,2))
+       for(const m of messages){add(row,'small',m.role);add(row,'pre',m.content)}
+     }else add(row,'pre',typeof v==='string'?v:JSON.stringify(v,null,2))
+   }
+ }
+ add(box,'small','追踪含项目片段和对话，仅保留在此页面。导出后请注意分享范围。')
+ add(box,'button','导出追踪 JSON').onclick=()=>{
+   const a=document.createElement('a')
+   a.href=URL.createObjectURL(new Blob([JSON.stringify(t,null,2)],{type:'application/json'}))
+   a.download='devpilot-trace-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+ }
+ box.scrollIntoView({block:'nearest'})
+}
+async function call(op,data={}){
+ if(busy)return
+ if(['demo','import'].includes(op)&&loaded&&!confirm('替换当前工作副本和对话？'))return
+ busy=true;el('hint').textContent='处理中…'
+ try{
+ const r=await fetch('/',{method:'POST',headers:{'X-Token':'TOKEN_HERE'},body:JSON.stringify({op,version,...data})})
+ const x=await r.json();if(x.error){msg(x.error);if(x.trace)showTrace(x.trace);return}
+ if(x.zip){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(x.zip),c=>c.charCodeAt(0))]));a.download='DevPilot-workspace.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);return}
+ if(op==='state'&&x.model){el('mode').add(new Option('② LangChain · RAG 问答','rag'));el('mode').add(new Option('Agent · 只读问答','model'));el('mode').add(new Option('Agent · 修改与测试','edit'))}
+ loaded=x.files.length>0;version=x.version
+ if(loaded&&['demo','import','state'].includes(op))el('chat').replaceChildren()
+ el('count').textContent=x.files.length+' 个文件';el('tree').replaceChildren()
+ for(let n of x.files){let div=document.createElement('div');div.textContent=n;el('tree').append(div)}
+ if(x.trace)showTrace(x.trace)
+ if(x.answer)msg(x.answer)
+ if(op==='state'&&loaded)msg('工作副本已恢复。')
+ el('draft').hidden=!x.diff;el('delta').textContent=x.diff
+ }catch(e){msg(e.message)}finally{busy=false;tip()}
+}
+function ask(){let t=el('q').value.trim();if(t&&!busy){msg(t,true);el('q').value='';call('ask',{q:t,constraints:el('mode').value==='edit'?el('rules').value:'',symbols:el('engine').value==='symbols',python_only:el('engine').value==='python',hybrid:el('engine').value==='hybrid',semantic:el('engine').value==='dense',allow_edit:el('mode').value==='edit',max_calls:el('mode').value==='model'?8:undefined,model:['rag','model','edit'].includes(el('mode').value),rag:['retrieve','rag'].includes(el('mode').value)})}}
+el('q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask()}}
+shortcuts()
+function encode(f){return new Promise((resolve,reject)=>{let r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=reject;r.readAsDataURL(f)})}
+for(let id of ['zip','folder'])el(id).onchange=async e=>{
+ let fs=[...e.target.files].filter(f=>!f.webkitRelativePath.split('/').some(p=>p.startsWith('.')||['venv','node_modules','__pycache__','build','dist'].includes(p)));e.target.value=''
+ if(!fs.length||fs.length>1500||fs.reduce((n,f)=>n+f.size,0)>20000000)return msg('请选择 20 MB 以内、最多 1500 个文件的项目')
+ if(id==='zip')await call('import',{zip:await encode(fs[0])})
+ else await call('import',{files:await Promise.all(fs.map(async f=>[f.webkitRelativePath,await encode(f)]))})
+}
+call('state')
+</script></html>

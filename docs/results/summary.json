@@ -1,0 +1,63 @@
+{
+  "packages": {
+    "requests": {
+      "version": "2.32.5",
+      "files": 18,
+      "questions": 40,
+      "digest": "18809972cba415635210889193f5dcfd6f6efed4b606643f82d87c67d5c4eb22"
+    },
+    "httpx": {
+      "version": "0.28.1",
+      "files": 23,
+      "questions": 40,
+      "digest": "48e0abf2aec6b0bda9ee1aabc09b8d367c07d57fbbde3055e158f7cafe76c889"
+    },
+    "urllib3": {
+      "version": "2.6.3",
+      "files": 36,
+      "questions": 40,
+      "digest": "3f92979c230fcae09a0eb7f44961cb4ced16487c2077f1e326a2b34ea3c4f868"
+    },
+    "anyio": {
+      "version": "4.12.1",
+      "files": 42,
+      "questions": 40,
+      "digest": "b6f4d6d4a3e9542282404d23011da3a55375d77c5000d4fbe9c06dde24cf3279"
+    },
+    "packaging": {
+      "version": "25.0",
+      "files": 16,
+      "questions": 40,
+      "digest": "4517dd9c382577b1e85a1617c8ff72ee5d5265f367a110bec4fd5e7bc7fdd958"
+    },
+    "httpcore": {
+      "version": "1.0.9",
+      "files": 31,
+      "questions": 5,
+      "digest": "170abdd3b5bbe3fd7198a2975f2d7d6ea459c9396c192347bf7bc024e03a6914"
+    }
+  },
+  "total": 205,
+  "metrics": {
+    "tfidf": {
+      "top1": 43,
+      "top4": 91,
+      "mrr4": 0.3037
+    },
+    "hybrid": {
+      "top1": 43,
+      "top4": 93,
+      "mrr4": 0.3004
+    },
+    "bm25": {
+      "top1": 44,
+      "top4": 95,
+      "mrr4": 0.3159
+    },
+    "symbols": {
+      "top1": 49,
+      "top4": 109,
+      "mrr4": 0.3618
+    }
+  }
+}

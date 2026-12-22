@@ -1,0 +1,410 @@
+[
+  {
+    "mode": "fixed",
+    "fault": "clean",
+    "logs": false,
+    "issues": [],
+    "steps": 12,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.015,
+    "status": "finished"
+  },
+  {
+    "mode": "fixed",
+    "fault": "validation",
+    "logs": false,
+    "issues": [
+      "validation"
+    ],
+    "steps": 12,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.018,
+    "status": "finished"
+  },
+  {
+    "mode": "fixed",
+    "fault": "duplicate",
+    "logs": false,
+    "issues": [
+      "duplicate"
+    ],
+    "steps": 12,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.062,
+    "status": "finished"
+  },
+  {
+    "mode": "fixed",
+    "fault": "stuck",
+    "logs": false,
+    "issues": [
+      "stuck"
+    ],
+    "steps": 12,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.059,
+    "status": "finished"
+  },
+  {
+    "mode": "fixed",
+    "fault": "swallowed",
+    "logs": false,
+    "issues": [
+      "swallowed"
+    ],
+    "steps": 12,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.054,
+    "status": "finished"
+  },
+  {
+    "mode": "fixed",
+    "fault": "clean",
+    "logs": false,
+    "issues": [],
+    "steps": 12,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.033,
+    "status": "finished"
+  },
+  {
+    "mode": "fixed",
+    "fault": "validation",
+    "logs": false,
+    "issues": [
+      "validation"
+    ],
+    "steps": 12,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.029,
+    "status": "finished"
+  },
+  {
+    "mode": "fixed",
+    "fault": "duplicate",
+    "logs": false,
+    "issues": [
+      "duplicate"
+    ],
+    "steps": 12,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.022,
+    "status": "finished"
+  },
+  {
+    "mode": "fixed",
+    "fault": "stuck",
+    "logs": false,
+    "issues": [
+      "stuck"
+    ],
+    "steps": 12,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.024,
+    "status": "finished"
+  },
+  {
+    "mode": "fixed",
+    "fault": "swallowed",
+    "logs": false,
+    "issues": [
+      "swallowed"
+    ],
+    "steps": 12,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.02,
+    "status": "finished"
+  },
+  {
+    "mode": "fixed",
+    "fault": "clean",
+    "logs": false,
+    "issues": [],
+    "steps": 12,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.013,
+    "status": "finished"
+  },
+  {
+    "mode": "fixed",
+    "fault": "validation",
+    "logs": false,
+    "issues": [
+      "validation"
+    ],
+    "steps": 12,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.023,
+    "status": "finished"
+  },
+  {
+    "mode": "fixed",
+    "fault": "duplicate",
+    "logs": false,
+    "issues": [
+      "duplicate"
+    ],
+    "steps": 12,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.05,
+    "status": "finished"
+  },
+  {
+    "mode": "fixed",
+    "fault": "stuck",
+    "logs": false,
+    "issues": [
+      "stuck"
+    ],
+    "steps": 12,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.013,
+    "status": "finished"
+  },
+  {
+    "mode": "fixed",
+    "fault": "swallowed",
+    "logs": false,
+    "issues": [
+      "swallowed"
+    ],
+    "steps": 12,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.012,
+    "status": "finished"
+  },
+  {
+    "mode": "adaptive",
+    "fault": "clean",
+    "logs": false,
+    "issues": [],
+    "steps": 12,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.013,
+    "status": "finished"
+  },
+  {
+    "mode": "adaptive",
+    "fault": "validation",
+    "logs": false,
+    "issues": [
+      "validation"
+    ],
+    "steps": 12,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.012,
+    "status": "finished"
+  },
+  {
+    "mode": "adaptive",
+    "fault": "duplicate",
+    "logs": false,
+    "issues": [
+      "duplicate"
+    ],
+    "steps": 12,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.013,
+    "status": "finished"
+  },
+  {
+    "mode": "adaptive",
+    "fault": "stuck",
+    "logs": true,
+    "issues": [
+      "stuck"
+    ],
+    "steps": 16,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.016,
+    "status": "finished"
+  },
+  {
+    "mode": "adaptive",
+    "fault": "swallowed",
+    "logs": true,
+    "issues": [
+      "swallowed"
+    ],
+    "steps": 14,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.014,
+    "status": "finished"
+  },
+  {
+    "mode": "adaptive",
+    "fault": "clean",
+    "logs": false,
+    "issues": [],
+    "steps": 12,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.011,
+    "status": "finished"
+  },
+  {
+    "mode": "adaptive",
+    "fault": "validation",
+    "logs": false,
+    "issues": [
+      "validation"
+    ],
+    "steps": 12,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.011,
+    "status": "finished"
+  },
+  {
+    "mode": "adaptive",
+    "fault": "duplicate",
+    "logs": false,
+    "issues": [
+      "duplicate"
+    ],
+    "steps": 12,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.011,
+    "status": "finished"
+  },
+  {
+    "mode": "adaptive",
+    "fault": "stuck",
+    "logs": true,
+    "issues": [
+      "stuck"
+    ],
+    "steps": 16,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.015,
+    "status": "finished"
+  },
+  {
+    "mode": "adaptive",
+    "fault": "swallowed",
+    "logs": true,
+    "issues": [
+      "swallowed"
+    ],
+    "steps": 14,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.014,
+    "status": "finished"
+  },
+  {
+    "mode": "adaptive",
+    "fault": "clean",
+    "logs": false,
+    "issues": [],
+    "steps": 12,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.013,
+    "status": "finished"
+  },
+  {
+    "mode": "adaptive",
+    "fault": "validation",
+    "logs": false,
+    "issues": [
+      "validation"
+    ],
+    "steps": 12,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.03,
+    "status": "finished"
+  },
+  {
+    "mode": "adaptive",
+    "fault": "duplicate",
+    "logs": false,
+    "issues": [
+      "duplicate"
+    ],
+    "steps": 12,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.015,
+    "status": "finished"
+  },
+  {
+    "mode": "adaptive",
+    "fault": "stuck",
+    "logs": true,
+    "issues": [
+      "stuck"
+    ],
+    "steps": 16,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.018,
+    "status": "finished"
+  },
+  {
+    "mode": "adaptive",
+    "fault": "swallowed",
+    "logs": true,
+    "issues": [
+      "swallowed"
+    ],
+    "steps": 14,
+    "covered": 11,
+    "calls": 0,
+    "tokens": 0,
+    "seconds": 0.019,
+    "status": "finished"
+  }
+]

@@ -1,0 +1,16 @@
+.DS_Store
+.env*
+!.env.example
+.idea/
+.vscode/
+*.log
+__pycache__/
+*.py[cod]
+.venv/
+.models/
+/results/
+bench_live.json
+bench_replay.json
+*.zip
+.pytest_cache/
+.models
