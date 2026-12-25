@@ -18,7 +18,7 @@ summary{cursor:pointer;padding:12px 15px;font-weight:550;overflow-wrap:anywhere}
 <small id=count>尚未导入</small><div id=tree></div><small>重新导入会替换当前副本。退出服务前请导出需要保留的修改。</small></aside>
 <main><header><strong>研发助手</strong><select id=mode><option value="">本地离线</option><option value="retrieve">① LangChain · 仅检索</option></select><select id=engine hidden aria-label="检索方式"><option value="tf">TF-IDF 词频</option><option value="dense">MiniLM 语义</option><option value="hybrid">混合检索 · RRF</option><option value="symbols">函数定位 · AST + BM25 + MiniLM</option><option value="python">混合检索 · 仅 Python</option></select><button onclick="call('test')">运行测试</button><button onclick="call('download')">导出副本 ↓</button></header>
 <article id=chat><h1>从一个代码仓库开始</h1><p>导入 Python 项目，或打开 TaskLens 示例。<br>离线可检索源码、查看结构、生成模块文档和语法测试。<br>配置模型后，可用自然语言分析代码并安排修改。</p></article>
-<footer><div id=draft hidden><strong>待确认的修改</strong><pre id=delta></pre><button onclick="call('discard')">放弃</button> <button onclick="call('test')">测试草稿</button> <button class=go onclick="call('apply')">应用到副本</button></div>
+<footer><div id=draft hidden><strong id=approval>待确认的修改</strong><pre id=delta></pre><button onclick="call('discard')">放弃</button> <button onclick="call('test')">测试草稿</button> <button class=go id=apply onclick="call('apply')">应用到副本</button></div>
 <label id=rulebox hidden>本次约束（可选） <input id=rules style="width:70%" placeholder="禁止修改 tests/，修改前先跑测试，修改后必须通过测试"></label><div id=quick></div><section><textarea id=q rows=2 placeholder="搜索函数名，或输入研发任务…"></textarea><button class=go onclick="ask()">发送 ↑</button></section><small id=hint></small></footer></main>
 <script>
 const el=id=>document.getElementById(id)
@@ -42,6 +42,7 @@ function showTrace(t){
  const cost=t.estimate==null?'':' · 估算 ¥'+t.estimate.toFixed(6)
  const usage=t.input==null?'用量不完整':'输入 '+t.input+' / 输出 '+t.output+' tokens'
  add(box,'summary','执行追踪 · '+t.calls+' 次模型请求 · '+usage+' · '+(t.ms/1000).toFixed(2)+' 秒'+cost)
+ if(t.status)add(box,'small',({completed:'流程结束',stopped:'未完成',pending:'等待验证',degraded:'已降级'})[t.status]+' · '+(t.stored?'已保存运行摘要':'仅本次显示')+' · '+t.run_id)
  if(cost)add(box,'small','按 Flash 高峰时段、输入缓存未命中估算，实际以账单为准。')
  for(const [i,e] of t.events.entries()){
    const row=add(box,'details')
@@ -56,7 +57,7 @@ function showTrace(t){
      }else add(row,'pre',typeof v==='string'?v:JSON.stringify(v,null,2))
    }
  }
- add(box,'small','追踪含项目片段和对话，仅保留在此页面。导出后请注意分享范围。')
+ add(box,'small','完整追踪含源码和对话，仅在页面显示。自动保存的摘要不含原文。导出完整 JSON 时请注意分享范围。')
  add(box,'button','导出追踪 JSON').onclick=()=>{
    const a=document.createElement('a')
    a.href=URL.createObjectURL(new Blob([JSON.stringify(t,null,2)],{type:'application/json'}))
@@ -80,6 +81,8 @@ async function call(op,data={}){
  if(x.trace)showTrace(x.trace)
  if(x.answer)msg(x.answer)
  if(op==='state'&&loaded)msg('工作副本已恢复。')
+ el('apply').disabled=!!x.blocked
+ el('approval').textContent=x.blocked||'待确认的修改'
  el('draft').hidden=!x.diff;el('delta').textContent=x.diff
  }catch(e){msg(e.message)}finally{busy=false;tip()}
 }

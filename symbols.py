@@ -10,7 +10,12 @@ import numpy as np
 from langchain_core.documents import Document
 
 from rag import terms
-from semantic import encoder
+
+
+def encoder():
+    # BM25 must also work when the ONNX runtime cannot be imported.
+    from semantic import encoder as get_encoder
+    return get_encoder()
 
 
 @dataclass(frozen=True)
@@ -77,10 +82,10 @@ def embed_file(path, text):
     return np.asarray(encoder().embed_documents(inputs), dtype=np.float32)
 
 
-@lru_cache(maxsize=1)
-def index(items):
+@lru_cache(maxsize=2)
+def index(items, dense=True):
     chunks = [piece for path, text in items for piece in split(path, text)]
-    vectors = np.vstack([embed_file(path, text) for path, text in items])
+    vectors = np.vstack([embed_file(path, text) for path, text in items]) if dense else None
     rows = [Counter(tokenize(f"{p.path} {p.symbol} {p.text[:1000]}")) for p in chunks]
     df = Counter(term for row in rows for term in row)
     weights = {term: math.log(1+(len(rows)-freq+.5)/(freq+.5)) for term, freq in df.items()}
@@ -98,7 +103,7 @@ def retrieve(sources, query, trace, *, dense=True):
     if not items:
         return []
     hits = embed_file.cache_info().misses
-    chunks, vectors, postings = index(items)
+    chunks, vectors, postings = index(items, dense)
     if not chunks:
         return []
     lexical = np.zeros(len(chunks))

@@ -14,3 +14,6 @@ bench_replay.json
 *.zip
 .pytest_cache/
 .models
+
+.devpilot/
+*.sqlite3*

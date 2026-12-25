@@ -1,5 +1,6 @@
 """可单步阅读的两阶段 RAG：本地检索，再请求一次模型。"""
 import json
+from resilience import MODEL_ERRORS, failure
 import math
 import os
 import re
@@ -100,6 +101,8 @@ def generate(prompt, model, trace):
         event.update(模型原文=answer,用量=response.get("usage") or {},结束原因=choice.get("finish_reason"))
         if not answer:
             raise ValueError("模型未返回正文")
+        if choice.get("finish_reason") == "length":
+            trace.stop("OUTPUT_LIMIT")
         return answer + ("\n（输出达到长度上限）" if choice.get("finish_reason")=="length" else "")
 
 
@@ -133,23 +136,42 @@ def retrieve_context(sources, question, trace, semantic=False, *, evidence=None)
         sources = {p:s for p,s in sources.items() if p.lower().endswith(".py")}
         trace.add("检索范围 · Python 源码",文件数=len(sources))
         semantic = "hybrid"
-    if semantic == "symbols":
-        from symbols import retrieve
-        docs = retrieve(sources, question, trace)
-    elif semantic == "hybrid":
-        from semantic import retrieve
-        rankings = {"tfidf": lexical(sources, question, trace),
-                    "semantic": retrieve(sources, question, trace)}
-        docs = fuse(rankings)
-        trace.add("RRF · 两路排名", **{name:[d.metadata["ref"] for d in group]
-                                      for name,group in rankings.items()})
-    elif semantic:
-        from semantic import retrieve
-        docs = retrieve(sources, question, trace)
+    method = "TF-IDF"
+    if semantic:
+        retrieve = None
+        try:
+            if semantic == "symbols":
+                from symbols import retrieve
+                docs = retrieve(sources, question, trace)
+                method = "AST · BM25 + MiniLM · RRF"
+            else:
+                from semantic import retrieve
+                dense = retrieve(sources, question, trace)
+                if semantic == "hybrid":
+                    rankings = {"tfidf":lexical(sources,question,trace), "semantic":dense}
+                    docs = fuse(rankings)
+                    trace.add("RRF · 两路排名", **{k:[d.metadata["ref"] for d in v]
+                                                for k,v in rankings.items()})
+                else:
+                    docs = dense
+                    method = "MiniLM"
+        except Exception as exc:
+            trace.add("向量检索异常",类型=type(exc).__name__)
+            if semantic == "symbols" and retrieve is not None:
+                trace.fallback("VECTOR_UNAVAILABLE", "BM25")
+                docs = retrieve(sources, question, trace, dense=False)
+                method = "AST · BM25"
+            else:
+                trace.fallback("VECTOR_UNAVAILABLE", "TFIDF")
+                docs = lexical(sources,question,trace)
+            semantic = False
+        if not docs and method != "TF-IDF":
+            trace.fallback("EMPTY_RETRIEVAL", "TFIDF")
+            docs = lexical(sources,question,trace)
+            method, semantic = "TF-IDF", False
     else:
         docs = lexical(sources, question, trace)
-    method = "AST · BM25 + MiniLM · RRF" if semantic == "symbols" else ("MiniLM" if semantic else "TF-IDF")
-    trace.add("混合检索 · RRF" if semantic == "hybrid" else method+" · 余弦检索",问题=question,
+    trace.add("混合检索 · RRF" if semantic == "hybrid" else method+" · 检索",问题=question,
               命中=[dict(**d.metadata,原文=d.page_content) for d in docs])
     refs = [f"[{i}] {d.metadata['ref']}" for i,d in enumerate(docs,1)]
     context = "\n\n".join(r+"\n"+d.page_content for r,d in zip(refs,docs))
@@ -172,9 +194,15 @@ def retrieve_context(sources, question, trace, semantic=False, *, evidence=None)
 def ask(sources, question, model, trace, semantic=False):
     context,refs = retrieve_context(sources,question,trace,semantic)
     if not refs:
+        trace.stop("RETRIEVAL_MISS")
         return "未匹配到片段。试试 README、文件名或具体函数名。本次未调用模型。"
     if not model:
         return "本地检索结果（未调用模型）\n\n"+context
     chain = PROMPT | RunnableLambda(lambda p: generate(p,model,trace)) | StrOutputParser()
-    answer = chain.invoke({"question":question,"context":context})
+    try:
+        answer = chain.invoke({"question":question,"context":context})
+    except MODEL_ERRORS as exc:
+        trace.fallback(failure(exc), "EVIDENCE_ONLY")
+        trace.stop(failure(exc))
+        return "生成失败，仅返回本地检索证据。\n\n"+context
     return answer+"\n\n检索来源\n"+"\n".join(refs)

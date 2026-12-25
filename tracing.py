@@ -1,4 +1,5 @@
-"""Per-task snapshots. No headers, credentials, or automatic disk logging."""
+"""Per-task snapshots. Full events stay in memory. journal.py projects safe fields for storage."""
+import uuid
 import copy
 import json
 import os
@@ -10,9 +11,19 @@ class Trace:
     def __init__(self):
         self.start = time.perf_counter()
         self.events = []
+        self.run_id = uuid.uuid4().hex
+        self.reason = None
+        self.retried = False
+
+    def stop(self, code):
+        self.reason = code
+        self.add("运行停止",代码=code)["warning"] = True
+
+    def fallback(self, code, strategy):
+        self.add("运行降级",代码=code,策略=strategy)["warning"] = True
 
     def add(self, title, **fields):
-        event = dict(title=title, details=copy.deepcopy(fields))
+        event = dict(span_id=len(self.events)+1,at_ms=round(1000*(time.perf_counter()-self.start)),title=title, details=copy.deepcopy(fields))
         self.events.append(event)
         return event
 
@@ -32,9 +43,9 @@ class Trace:
 
     def export(self):
         calls = [e["details"] for e in self.events if e.get("model_call")]
-        info = dict(events=self.events, calls=len(calls), ms=round(1000*(time.perf_counter()-self.start)))
+        info = dict(run_id=self.run_id,reason=self.reason,events=self.events, calls=len(calls), ms=round(1000*(time.perf_counter()-self.start)))
         usage = [c.get("用量", {}) for c in calls]
-        if all(isinstance(u.get(k),int) for u in usage for k in ("prompt_tokens","completion_tokens")):
+        if all(isinstance(u,dict) and isinstance(u.get(k),int) for u in usage for k in ("prompt_tokens","completion_tokens")):
             p = sum(u["prompt_tokens"] for u in usage)
             c = sum(u["completion_tokens"] for u in usage)
             info.update(input=p,output=c)

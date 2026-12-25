@@ -1,14 +1,14 @@
 # DevPilot
 
-A Python coding agent for repository search, test-driven repair and patch review.
+在浏览器里读 Python 仓库、查找函数定义、试改代码。DevPilot 在本机工作副本中操作，你可以先看差异和测试结果，再决定是否导出。
 
-导入 Python 仓库，按自然语言查找函数、查看源码引用，或让 Agent 在工作副本中复现故障、生成补丁并运行测试。网页展示每轮工具调用、测试输出和代码差异，用户确认后可导出修改后的副本。
+**只想找代码？** 安装后即可离线搜索，无需 API 密钥或 Docker。需要解释代码或生成补丁时，再[接入模型](#接入模型)。
 
-**Python · LangGraph · LangChain · MiniLM · Docker**
+[快速开始](#快速开始) · [测试与导出](#测试与导出) · [常见问题](#常见问题) · [开发与评测](docs/development.md)
 
-## 快速体验
+## 快速开始
 
-使用 Python 3.9，在项目根目录执行以下命令。
+使用 Python 3.9，在项目根目录打开终端。以下命令适用于 macOS 和 Linux。
 
 ```sh
 python3 -m venv .venv
@@ -17,59 +17,105 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-打开 [本地工作台](http://127.0.0.1:8765/)，点击「打开 TaskLens 示例」，选择「仅检索」和 TF-IDF，输入「pending 和 X-Step 有什么关系？」。展开追踪，查看命中的文件与行号。[示例源码](examples/TaskLens)
+打开 [本地工作台](http://127.0.0.1:8765/)，点击 **打开 TaskLens 示例**。先用自带项目走一遍，无需准备自己的仓库。
 
-| 功能 | 准备 |
-|---|---|
-| 本地关键词检索、查看结构 | 直接启动 app.py |
-| 函数定位与语义检索 | 执行 `python download_model.py`，校验并保存约 135 MB 的量化模型 |
-| 运行测试 | 启动 Docker，执行 `docker pull python:3.12-alpine` |
-| 模型问答与补丁生成 | 执行 `python start_deepseek.py`，在终端输入密钥，打开 [模型工作台](http://127.0.0.1:8766/) |
+### 找到一段代码
 
-模型模式会将问题、相关源码与工具反馈发送到配置的接口，并产生计费请求。仅导入允许发送的项目。本地服务由所有标签页共享同一个工作区，退出前请导出补丁。
+选择 **① LangChain · 仅检索** 和 **TF-IDF 词频**，输入：
 
-## 一次修复怎么运行
+> pending 和 X-Step 有什么关系？
 
-```mermaid
-flowchart LR
-    A[问题与仓库摘要] --> P[plan 生成动作]
-    P --> G{guard 校验}
-    G -->|拒绝原因| P
-    G -->|读操作| R[搜索 / 检索 / 阅读]
-    G -->|编辑| E[更新内存补丁]
-    G -->|验证| T[Docker unittest]
-    R --> P
-    E --> P
-    T --> P
-    G -->|满足结束条件| D[展示差异与测试结果]
+结果会标出文件名和行号。下面是示例仓库中的一处命中节选：
+
+```text
+[1] main.py:L62-L79
 ```
 
-- [执行控制](workflow.py) 使用 LangGraph 编排模型决策与工具调用。[运行时监视器](policy_demo.py) 支持「禁止修改 tests/，修改前先跑测试，修改后必须通过测试」。修改会使旧测试结果失效。
-- [函数检索](symbols.py) 按 AST 边界切分 Python 函数和方法。BM25 与 MiniLM 分别召回最多 20 个候选，按 RRF 合并名次，按文件和符号去重，返回前四条引用。缓存按路径和内容复用未修改文件的向量。
-- [隔离执行](core.py) 在禁网、只读挂载、限制 CPU 和内存的容器中运行测试。默认镜像适合标准库项目。请仅运行可信代码。
+```python
+state["pending"] = action
+```
 
-## 评测
+顺着 [main.py](examples/TaskLens/main.py#L71) 看待执行动作在哪里保存，再看 [agent.py](examples/TaskLens/agent.py#L81) 如何设置请求头、[service.py](examples/TaskLens/service.py#L67) 如何读取它。切换到自己的项目时，点击 **导入文件夹** 或 **导入 ZIP**。
 
-| 实验 | 条件 | 结果 |
+### 试改一个文件
+
+切回 **本地离线**，点击 **生成文档**。DevPilot 会根据项目结构生成 `DEV_GUIDE.md` 草稿。检查差异后，选择 **放弃** 或 **应用到副本**，再点 **导出副本 ↓** 下载 ZIP。这一步也可以完全离线完成。
+
+> 工作副本保存在内存里，所有标签页共用。重新导入或停止服务前请先导出。DevPilot 不会写回原始目录，导出的 ZIP 只包含已导入的文件和已应用的修改。
+
+## 选择工作模式
+
+| 想做什么 | 选择 | 需要准备 |
 |---|---|---|
-| [函数定位](docs/results/summary.json) | 6 个 Python 包，205 个文档首行查询，索引移除文档字符串 | 原分块混合检索与函数检索的 Hit@4 分别为 93/205 和 109/205，MRR@4 为 0.3004 和 0.3618 |
-| [增量更新](docs/results/index.json) | requests 的 18 个文件中改动 1 个文件的注释，模型预热后测 3 轮 | 全量重建与复用向量的更新加查询中位耗时分别为 9.21 s 和 1.34 s，前四条引用一致 |
-| [模拟修复](docs/results/live12.json) | DeepSeek Flash，每题指定目标文件，2 个可见测试和 3 个隐藏测试 | 12 道单函数题全部验收通过，共 54 次模型请求 |
+| 查看项目结构、生成模块文档或语法检查 | 本地离线 | 无 |
+| 按函数名或描述定位源码 | 仅检索 → 函数定位 | 可选本地向量模型 |
+| 根据最多四段检索结果回答一个问题 | RAG 问答 | 模型接口 |
+| 跨文件追问，让助手自行搜索和阅读 | Agent · 只读问答 | 模型接口 |
+| 让助手编辑文件、运行测试、根据失败日志修改 | Agent · 修改与测试 | 模型接口和 Docker |
 
-函数定位看前四个片段是否覆盖目标文件的定义行。修复实验使用自建单函数题，复杂仓库的跨文件修复能力仍需另测。
+如果问题里的措辞和代码差异较大，可在已激活的虚拟环境运行 `python download_model.py`，下载约 135 MB 的 MiniLM 模型。下载后可离线使用。模型不可用时，函数定位会使用 BM25，语义检索会回退到 TF-IDF。
 
-## 测试与复现
+## 接入模型
+
+在已激活的虚拟环境运行：
 
 ```sh
-python -m unittest discover -s tests -v
-python check_finish.py
-python check_rank.py
-python -m pip install -r requirements-eval.txt
-python bench_symbols.py
-python bench_incremental.py
-python repair_suite.py
+python start_deepseek.py
 ```
 
-完整检索测试需要先下载 MiniLM。最后一条命令通过 Docker 检查故障样例和参考补丁。若要重新调用 DeepSeek 评测，执行 `python repair_suite.py --live`，每题上限 8 次请求。新结果写入本机 results 目录。
+按提示在终端输入密钥，然后打开 [模型工作台](http://127.0.0.1:8766/)。启动脚本会发送一次小额计费的连通性请求。模型工作台使用独立的工作副本，请在新页面重新导入项目。
 
-[测试用例](tests) · [评测题目](repair_suite.py) · [检索评测脚本](bench_symbols.py)
+**发送前请确认代码可以共享。** 模型服务可能收到问题、近期对话、文件名、源码片段和工具输出。仅检索模式不会请求大模型。
+
+<details>
+<summary>使用其他兼容 Chat Completions 的接口</summary>
+
+在启动服务前设置完整端点和模型名。以下为本地服务示例，需按实际配置替换。
+
+```sh
+export DEVPILOT_URL='http://127.0.0.1:8000/v1/chat/completions'
+export DEVPILOT_MODEL='your-model'
+python app.py
+```
+
+需要认证时通过环境变量 `DEVPILOT_KEY` 提供密钥。Agent 模式要求模型能按提示返回单个 JSON 动作。默认端口为 8765，可通过 `DEVPILOT_PORT` 修改。
+
+</details>
+
+## 测试与导出
+
+启动 Docker，首次使用时准备测试镜像：
+
+```sh
+docker pull python:3.12-alpine
+```
+
+在 TaskLens 示例中选择 **Agent · 修改与测试**。例如，要补一个边界测试，可以这样写：
+
+> 给任务创建接口补一个回归测试，验证 size 为 101 时返回 422。只新增测试文件，运行测试并汇报结果。
+
+在 **本次约束** 中填写 `禁止修改 service.py，修改前先跑测试，修改后必须通过测试`。约束框只接受[支持的规则](policy_demo.py)，具体任务写在对话框中。
+
+1. 展开 **执行追踪**，查看助手读了哪些文件、执行了哪些测试。
+2. 检查补丁差异。若当前版本还没有通过测试，点击 **测试草稿**。再次修改后需要重新测试。
+3. 确认结果符合预期，再点 **应用到副本** 和 **导出副本 ↓**。不想保留时点 **放弃**。
+
+测试使用 `unittest discover`，优先搜索 `tests/`。容器禁网，源码以只读方式挂载。请只运行可信项目。默认镜像适合仅依赖标准库的项目，有额外依赖时请预先构建镜像并设置 `DEVPILOT_IMAGE`。
+
+## 常见问题
+
+**为什么看不到 Agent 模式？**
+
+检查当前页面的端口。用 DeepSeek 启动脚本时应打开 [8766](http://127.0.0.1:8766/)。普通启动且未配置模型时，只显示本地功能。
+
+**为什么「应用到副本」是灰色的？**
+
+Python 草稿需要当前版本通过有效测试。零项测试、全部跳过或 Docker 不可用都无法通过。检查测试输出，确认测试文件可被发现、镜像已下载且依赖齐全。
+
+**导入失败或导出后缺少文件怎么办？**
+
+最多导入 1,500 个文件，总计 20 MB，单文件 2 MB。请移除 ZIP 中的符号链接。隐藏路径、虚拟环境和构建目录会被忽略，请保留原仓库备份。
+
+**如何排查一次失败的任务？**
+
+先展开页面里的 **执行追踪**。默认还会在 `.devpilot/runs.sqlite3` 保存运行摘要。用 `python journal.py --mode edit` 查看修改任务，用 `python journal.py --run 运行ID` 查看对应事件。将 `DEVPILOT_DB` 设为空字符串可关闭摘要存储。手动导出的完整追踪含源码和对话，分享前请检查内容。

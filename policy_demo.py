@@ -69,7 +69,11 @@ class Monitor:
 
 
 def outcome(log):
-    if not re.search(r"(?m)^Ran [1-9]\d* tests? in ", log):
+    counts = re.search(r"(?m)^Ran ([1-9]\d*) tests? in ",log)
+    if not counts:
+        return "error"
+    skipped = re.search(r"(?m)^OK \(.*skipped=(\d+)",log)
+    if skipped and int(skipped[1]) >= int(counts[1]):
         return "error"
     if log.startswith("退出码 0\n") and re.search(r"(?m)^OK(?: \(.*\))?\s*$", log):
         return "pass"
@@ -89,3 +93,15 @@ if __name__ == "__main__":
             elif action == "test":
                 m = m.tested(m.revision, path)
         print(action, path, reason or "允许", "版本", m.revision, "通过版本", m.passed)
+
+
+def completion_error(monitor, patch, action):
+    """Both graph finish and explicit user approval check the same revision."""
+    if monitor is None:
+        return "缺少草稿验证记录，请重新生成草稿。" if patch else None
+    reason = monitor.reject(action)
+    if reason:
+        return reason
+    if any(name.endswith(".py") for name in patch) and (
+            monitor.revision < 1 or monitor.passed != monitor.revision):
+        return "当前 Python 草稿尚未通过测试，请先测试当前版本。"

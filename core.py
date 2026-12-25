@@ -90,6 +90,13 @@ def outline(files,trace=None):
     return index
 
 def tests(files):
+    try:
+        return _docker_tests(files)
+    except (OSError, subprocess.SubprocessError, ValueError) as exc:
+        return "测试环境异常，未验证当前版本：" + type(exc).__name__
+
+
+def _docker_tests(files):
     with tempfile.TemporaryDirectory() as d:
         for name,b in files.items():
             p=Path(d)/safe(name)
