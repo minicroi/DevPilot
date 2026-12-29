@@ -18,7 +18,7 @@ class PilotTests(unittest.TestCase):
         self.assertIn("分析代码",answer)
         self.assertEqual(len(requests),1)
         self.assertNotIn("response_format",requests[0])
-        self.assertNotIn("agent.py",str(requests))
+        self.assertNotIn("argparse",str(requests))
 
     def test_extra_data(self):
         final='{"action":"finish","answer":"入口在 main.py"}'
@@ -52,8 +52,8 @@ class PilotTests(unittest.TestCase):
                 core.safe(bad)
 
     def test_loop(self):
-        replies=[dict(action="search",query="choose"),dict(action="read",path="agent.py"),
-                 dict(action="edit",files={"notes.md":"see agent.py"}),
+        replies=[dict(action="search",query="city"),dict(action="read",path="main.py"),
+                 dict(action="edit",files={"notes.md":"see main.py"}),
                  dict(action="finish",answer="草稿已生成")]
         def mock(req,timeout):
             return io.BytesIO(json.dumps({"choices":[{"message":{"content":json.dumps(replies.pop(0))}}]}).encode())
@@ -61,7 +61,7 @@ class PilotTests(unittest.TestCase):
             steps=[]
             answer,patches=core.model_agent(app.files,"生成笔记",[],steps,readonly=False)
             self.assertEqual(len(steps),3)
-            self.assertEqual(patches["notes.md"],"see agent.py")
+            self.assertEqual(patches["notes.md"],"see main.py")
             self.assertNotIn("notes.md",app.files)
 
     def test_trace_retry(self):
@@ -79,7 +79,7 @@ class PilotTests(unittest.TestCase):
         events=trace["events"]
         calls=[e["details"] for e in events if e.get("model_call")]
         self.assertEqual(len(calls[0]["请求体"]["messages"]),2)
-        self.assertIn("TaskLens",calls[1]["请求体"]["messages"][-1]["content"])
+        self.assertIn("TripLab",calls[1]["请求体"]["messages"][-1]["content"])
         self.assertNotIn("上次输出无效",calls[1]["请求体"]["messages"][-1]["content"])
         self.assertIn("上次输出无效",calls[2]["请求体"]["messages"][-1]["content"])
         self.assertEqual(calls[1]["模型原文"],"bad-output")

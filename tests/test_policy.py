@@ -1,5 +1,5 @@
 import unittest
-from policy_demo import Monitor, parse_rules
+from policy import Monitor, parse_rules
 
 
 class PolicyTests(unittest.TestCase):

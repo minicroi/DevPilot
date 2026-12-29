@@ -9,11 +9,9 @@ __pycache__/
 .venv/
 .models/
 /results/
-bench_live.json
-bench_replay.json
-*.zip
-.pytest_cache/
-.models
-
+devpilot-trace-*.json
+.deepseek-key
 .devpilot/
 *.sqlite3*
+*.zip
+.pytest_cache/

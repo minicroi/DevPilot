@@ -31,7 +31,7 @@ class AgentV3Tests(unittest.TestCase):
     @unittest.skipUnless(app.Path(".models/model_quantized.onnx").exists(), "MiniLM assets missing")
     def test_symbol_tool_and_ui(self):
         app.api(dict(op="demo"))
-        reply = app.api(dict(op="ask", version=app.version, rag=True, symbols=True, q="pending"))
+        reply = app.api(dict(op="ask", version=app.version, rag=True, symbols=True, q="city"))
         self.assertIn(".py:L", reply["answer"])
         self.assertEqual(reply["trace"]["calls"], 0)
         files = {"f.py": b"class Foo:\n    async def run(self):\n        return 1\n"}

@@ -23,7 +23,7 @@ class RetrievalTests(unittest.TestCase):
             api.assert_not_called()
 
     def test_rag(self):
-        question="pending 和 X-Step 有什么关系？"
+        question="city 和 days 如何影响住宿费？"
         def ask(model):
             return app.api(dict(op="ask",version=app.version,rag=True,model=model,q=question))
         docs=ask(False)
@@ -40,13 +40,13 @@ class RetrievalTests(unittest.TestCase):
 
     @unittest.skipUnless(app.Path('.models/model_quantized.onnx').exists(),'本地模型尚未下载')
     def test_local_minilm(self):
-        for i,q in enumerate(['pending 和 X-Step 有什么关系？','崩溃之后怎样保证操作只做一次？']):
+        for i,q in enumerate(['city 和 days 如何影响住宿费？','旅行预算包含哪些费用？']):
             r=app.api(dict(op='ask',rag=True,semantic=True,version=app.version,q=q))
             t=r['trace']
             self.assertEqual(t['calls'],0)
             self.assertEqual(t['events'][0]['details']['复用索引'],bool(i))
-            print(q,[d['ref'] for d in t['events'][1]['details']['命中']])
-            self.assertEqual(len(t['events'][1]['details']['命中']),4)
+            hits=t["events"][1]["details"]["命中"]
+            self.assertEqual({d["ref"].split(":")[0] for d in hits},{"main.py","README.md"})
 
     def test_agent_retrieves_from_draft(self):
         import core
@@ -79,7 +79,7 @@ class RetrievalTests(unittest.TestCase):
 
     def test_python_scope(self):
         with patch("semantic.retrieve",return_value=[]) as dense:
-            response=app.api(dict(op="ask",version=app.version,q="size",rag=True,python_only=True))
+            response=app.api(dict(op="ask",version=app.version,q="lodging",rag=True,python_only=True))
         self.assertTrue(all(n.endswith(".py") for n in dense.call_args.args[0]))
-        self.assertIn("service.py:L",response["answer"])
+        self.assertIn("main.py:L",response["answer"])
         self.assertEqual(response["trace"]["calls"],0)

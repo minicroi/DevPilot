@@ -14,7 +14,7 @@ class WorkflowTests(unittest.TestCase):
         self.trace=core.Trace()
         replies=[(json.dumps(a),False) for a in actions]
         with patch("core.request_turn",side_effect=replies) as call:
-            answer,changes=core.model_agent(files or {}, "处理任务",[],[],self.trace,readonly=readonly)
+            answer,changes=core.model_agent(files or {}, "处理任务",[],[],self.trace,readonly=readonly,legacy_tests=True)
             self.assertEqual(call.call_count,len(actions))
             return answer,changes
 
@@ -36,7 +36,7 @@ class WorkflowTests(unittest.TestCase):
             self.assertIn("尚未通过测试",answer)
 
     def ranks(self):
-        return [e["details"]["新排名"] for e in self.trace.events if e["title"]=="终止性检查"]
+        return [e["details"]["新排名"] and e["details"]["新排名"][-3:] for e in self.trace.events if e["title"]=="终止性检查"]
 
     def test_new_queries_same_lines(self):
         actions = [dict(action="search",query=str(i)) for i in range(4)]
@@ -73,7 +73,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("输入字符",answer)
 
     def test_replay_shortest_counterexample(self):
-        from check_finish import check
+        from tests.check_finish import check
         self.assertIsNone(check()[2])
         path = check(stale=True)[2]
         self.assertEqual(path, ("test:pass", "edit:python", "finish"))
