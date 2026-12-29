@@ -12,6 +12,8 @@ def check(bound=3):
     while todo:
         state = todo.pop()
         events = [dict(tested=True)]
+        if state.asks_left:
+            events.append(dict(asked=True))
         if state.edits_left:
             events.extend(dict(new_lines=n) for n in range(bound+1))
         # Empty evidence also models every denied, erroneous or ineffective action.

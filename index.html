@@ -1,100 +1,119 @@
-<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DevPilot · 代码工作台</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#fafbf9;color:#203531;font:14px system-ui;display:flex;height:100dvh}aside{width:270px;background:#112f2c;color:#e5efec;padding:28px 20px;display:flex;flex-direction:column;gap:12px}b{font-size:23px;letter-spacing:-1px}i{color:#a2f2c4;font-style:normal}button,label,select{cursor:pointer;border:1px solid #dae1dd;background:white;border-radius:9px;color:inherit;font:inherit;padding:9px 13px}button:hover,label:hover{filter:brightness(.94)}aside button,aside label{background:#21443f;border-color:#3a5953;text-align:center}small{opacity:.74;line-height:1.7}main{flex:1;min-width:0;display:flex;flex-direction:column}header{flex-wrap:wrap;padding:16px 5%;border-bottom:1px solid #e3e8e4;display:flex;align-items:center;gap:10px}header strong{margin-right:auto}#tree{overflow:auto;font:12px/2 monospace;overflow-wrap:anywhere;flex:1;color:#bbd6ce}article{overflow:auto;flex:1;padding:24px max(5%,(100% - 840px)/2)}h1{font-size:32px;margin:12vh 0 8px;letter-spacing:-1px}p{color:#687b75;line-height:1.8}footer{padding:12px 5% 20px;margin:auto;width:min(100%,940px)}textarea{resize:none;border:0;flex:1;font:15px/1.6 system-ui;outline:none}section{display:flex;align-items:end;padding:14px;background:white;border:1px solid #cbd9d3;border-radius:16px;box-shadow:0 4px 20px #13352909;margin:12px 0}.go{background:#12684e;color:white;border:none}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.75 system-ui;margin:12px 0 22px}.me{background:#e1f1e9;padding:12px 16px;border-radius:14px;margin-left:auto;width:fit-content;max-width:85%}#draft{background:#eaf3ef;padding:14px;border-radius:12px}#delta{font:13px/1.6 monospace;max-height:33vh;overflow:auto}#quick{display:flex;gap:6px;flex-wrap:wrap}#quick button{font-size:13px}button:disabled{opacity:.55} @media(max-width:740px){body{flex-direction:column}aside{width:100%;padding:10px;display:flex;flex-direction:row;flex-wrap:wrap;gap:6px}aside small,#tree,aside b{display:none}main{min-height:0}header{flex-wrap:wrap}h1{margin-top:3vh;font-size:24px}button,label,select{font-size:12px;padding:7px}}
-
-.trace{border:1px solid #ceded8;border-radius:12px;margin:12px 0;background:white;overflow:hidden}
-summary{cursor:pointer;padding:12px 15px;font-weight:550;overflow-wrap:anywhere}
-.trace>summary{color:#12684e;background:#edf6f1}
-.trace details{border-top:1px solid #e6efea}
-.trace details pre{font:12px/1.65 ui-monospace,monospace;max-height:320px;overflow:auto;background:#f6f8f7;padding:12px;margin:6px 14px 14px}
-.trace small{display:block;padding:4px 14px}
-.trace button{margin:10px 14px}
-.warn{color:#a44915;background:#fff7ed}
-</style>
-<aside><b><i>❯_</i> DevPilot</b><small>本地工作区</small>
-<label>＋ 导入文件夹<input hidden type=file webkitdirectory multiple id=folder></label>
-<label>↑ 导入 ZIP<input hidden type=file accept=".zip" id=zip></label>
-<button onclick="call('demo')">打开 TaskLens 示例</button>
-<small id=count>尚未导入</small><div id=tree></div><small>重新导入会替换当前副本。退出服务前请导出需要保留的修改。</small></aside>
-<main><header><strong>研发助手</strong><select id=mode><option value="">本地离线</option><option value="retrieve">① LangChain · 仅检索</option></select><select id=engine hidden aria-label="检索方式"><option value="tf">TF-IDF 词频</option><option value="dense">MiniLM 语义</option><option value="hybrid">混合检索 · RRF</option><option value="symbols">函数定位 · AST + BM25 + MiniLM</option><option value="python">混合检索 · 仅 Python</option></select><button onclick="call('test')">运行测试</button><button onclick="call('download')">导出副本 ↓</button></header>
-<article id=chat><h1>从一个代码仓库开始</h1><p>导入 Python 项目，或打开 TaskLens 示例。<br>离线可检索源码、查看结构、生成模块文档和语法测试。<br>配置模型后，可用自然语言分析代码并安排修改。</p></article>
-<footer><div id=draft hidden><strong id=approval>待确认的修改</strong><pre id=delta></pre><button onclick="call('discard')">放弃</button> <button onclick="call('test')">测试草稿</button> <button class=go id=apply onclick="call('apply')">应用到副本</button></div>
-<label id=rulebox hidden>本次约束（可选） <input id=rules style="width:70%" placeholder="禁止修改 tests/，修改前先跑测试，修改后必须通过测试"></label><div id=quick></div><section><textarea id=q rows=2 placeholder="搜索函数名，或输入研发任务…"></textarea><button class=go onclick="ask()">发送 ↑</button></section><small id=hint></small></footer></main>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DevPilot · 代码工作台</title>
+<link rel="stylesheet" href="ui.css">
 <script>
-const el=id=>document.getElementById(id)
-let version=0,busy=false,loaded=false
-function msg(t,m=false){let p=document.createElement('pre');p.textContent=t;if(m)p.className='me';el('chat').append(p);p.scrollIntoView({block:'end'})}
-function tip(){if(el('mode').value==='retrieve'){el('hint').textContent='本地检索 · 展开追踪查看排名与原文，不调用模型。';return}if(el('mode').value==='rag'){el('hint').textContent='单轮只读问答 · 最多发送 4 个检索片段，不携带历史，不执行工具。';return}el('hint').textContent=el('mode').value?'模型模式会将相关源码与对话发送到配置的接口。':'离线模式 · 关键词检索与模板生成，未调用大模型'}
-function shortcuts(){
- el('rulebox').hidden=el('mode').value!=='edit'
- el('quick').replaceChildren()
- const rag=['retrieve','rag'].includes(el('mode').value)||el('mode').value==='model'
- el('engine').hidden=!['retrieve','rag'].includes(el('mode').value)
- for(let t of (rag?['README 项目介绍','崩溃之后怎样保证操作只做一次？','pending 和 X-Step 有什么关系？']:['查看项目结构','生成文档','生成测试'])){
-  const b=document.createElement('button');b.textContent=t;b.onclick=()=>{el('q').value=t;ask()};el('quick').append(b)
+const sessionToken='TOKEN_HERE'
+if(location.protocol==='file:'||!/^[a-f0-9]{48}$/.test(sessionToken)){
+ location.replace('http://127.0.0.1:8765/')
+}
+window.addEventListener('load',()=>{
+ if(!document.querySelector('.logo svg')){
+  const note=document.createElement('p')
+  note.innerHTML='这个地址未加载新版界面。<a href="http://127.0.0.1:8768/">前往多对话工作台</a>，或重启本地 app.py。'
+  document.body.replaceChildren(note)
  }
- tip()
-}
-el('mode').onchange=shortcuts
-function showTrace(t){
- const add=(parent,tag,text='')=>{const node=document.createElement(tag);node.textContent=text;parent.append(node);return node}
- const box=add(el('chat'),'details');box.className='trace'
- const cost=t.estimate==null?'':' · 估算 ¥'+t.estimate.toFixed(6)
- const usage=t.input==null?'用量不完整':'输入 '+t.input+' / 输出 '+t.output+' tokens'
- add(box,'summary','执行追踪 · '+t.calls+' 次模型请求 · '+usage+' · '+(t.ms/1000).toFixed(2)+' 秒'+cost)
- if(t.status)add(box,'small',({completed:'流程结束',stopped:'未完成',pending:'等待验证',degraded:'已降级'})[t.status]+' · '+(t.stored?'已保存运行摘要':'仅本次显示')+' · '+t.run_id)
- if(cost)add(box,'small','按 Flash 高峰时段、输入缓存未命中估算，实际以账单为准。')
- for(const [i,e] of t.events.entries()){
-   const row=add(box,'details')
-   const title=add(row,'summary',String(i+1).padStart(2,'0')+'   '+e.title+(e.ms==null?'':' · '+e.ms+' ms'))
-   if(e.warning)title.className='warn'
-   for(const [k,v] of Object.entries(e.details)){
-     add(row,'small',k)
-     if(k==='请求体'){
-       const {messages,...config}=v
-       add(row,'pre',JSON.stringify(config,null,2))
-       for(const m of messages){add(row,'small',m.role);add(row,'pre',m.content)}
-     }else add(row,'pre',typeof v==='string'?v:JSON.stringify(v,null,2))
-   }
- }
- add(box,'small','完整追踪含源码和对话，仅在页面显示。自动保存的摘要不含原文。导出完整 JSON 时请注意分享范围。')
- add(box,'button','导出追踪 JSON').onclick=()=>{
-   const a=document.createElement('a')
-   a.href=URL.createObjectURL(new Blob([JSON.stringify(t,null,2)],{type:'application/json'}))
-   a.download='devpilot-trace-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
- }
- box.scrollIntoView({block:'nearest'})
-}
-async function call(op,data={}){
- if(busy)return
- if(['demo','import'].includes(op)&&loaded&&!confirm('替换当前工作副本和对话？'))return
- busy=true;el('hint').textContent='处理中…'
- try{
- const r=await fetch('/',{method:'POST',headers:{'X-Token':'TOKEN_HERE'},body:JSON.stringify({op,version,...data})})
- const x=await r.json();if(x.error){msg(x.error);if(x.trace)showTrace(x.trace);return}
- if(x.zip){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(x.zip),c=>c.charCodeAt(0))]));a.download='DevPilot-workspace.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);return}
- if(op==='state'&&x.model){el('mode').add(new Option('② LangChain · RAG 问答','rag'));el('mode').add(new Option('Agent · 只读问答','model'));el('mode').add(new Option('Agent · 修改与测试','edit'))}
- loaded=x.files.length>0;version=x.version
- if(loaded&&['demo','import','state'].includes(op))el('chat').replaceChildren()
- el('count').textContent=x.files.length+' 个文件';el('tree').replaceChildren()
- for(let n of x.files){let div=document.createElement('div');div.textContent=n;el('tree').append(div)}
- if(x.trace)showTrace(x.trace)
- if(x.answer)msg(x.answer)
- if(op==='state'&&loaded)msg('工作副本已恢复。')
- el('apply').disabled=!!x.blocked
- el('approval').textContent=x.blocked||'待确认的修改'
- el('draft').hidden=!x.diff;el('delta').textContent=x.diff
- }catch(e){msg(e.message)}finally{busy=false;tip()}
-}
-function ask(){let t=el('q').value.trim();if(t&&!busy){msg(t,true);el('q').value='';call('ask',{q:t,constraints:el('mode').value==='edit'?el('rules').value:'',symbols:el('engine').value==='symbols',python_only:el('engine').value==='python',hybrid:el('engine').value==='hybrid',semantic:el('engine').value==='dense',allow_edit:el('mode').value==='edit',max_calls:el('mode').value==='model'?8:undefined,model:['rag','model','edit'].includes(el('mode').value),rag:['retrieve','rag'].includes(el('mode').value)})}}
-el('q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask()}}
-shortcuts()
-function encode(f){return new Promise((resolve,reject)=>{let r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=reject;r.readAsDataURL(f)})}
-for(let id of ['zip','folder'])el(id).onchange=async e=>{
- let fs=[...e.target.files].filter(f=>!f.webkitRelativePath.split('/').some(p=>p.startsWith('.')||['venv','node_modules','__pycache__','build','dist'].includes(p)));e.target.value=''
- if(!fs.length||fs.length>1500||fs.reduce((n,f)=>n+f.size,0)>20000000)return msg('请选择 20 MB 以内、最多 1500 个文件的项目')
- if(id==='zip')await call('import',{zip:await encode(fs[0])})
- else await call('import',{files:await Promise.all(fs.map(async f=>[f.webkitRelativePath,await encode(f)]))})
-}
-call('state')
-</script></html>
+})
+</script>
+<script defer src="ui.js"></script>
+</head>
+<body>
+<button id=shade aria-label="关闭侧栏"></button>
+<aside id=rail>
+ <div class=brand><span class=logo data-icon=terminal></span>DevPilot<button class="plain mobile" id=hideMenu aria-label="关闭菜单" data-icon=close></button></div>
+ <button class=go id=newChat><span data-icon=plus></span>新建对话</button>
+ <div class=caption>对话记录 <span id=total></span></div>
+ <nav id=threads aria-label="对话记录"></nav>
+ <button id=settings aria-haspopup=dialog><span data-icon=key></span><span id=keyState>配置 DeepSeek</span><span data-icon=right></span></button>
+</aside>
+<main>
+ <header>
+  <button id=menu class="plain mobile" aria-label="打开对话列表" data-icon=menu></button>
+  <div class=heading><strong id=title>新建对话</strong><span id=badge hidden></span></div>
+  <button id=openSpace><span data-icon=folder></span>工作区<span id=count></span></button>
+ </header>
+ <article id=chat></article>
+ <footer hidden>
+  <div id=draft hidden><strong>待确认的修改</strong><pre id=delta></pre>
+   <div class=actions><button data-op=discard>放弃</button><button id=runDraft>运行草稿</button><button class=go data-op=apply>应用到副本</button></div>
+  </div>
+  <div id=activity hidden><div><strong>只读 Agent</strong><span id=elapsed></span><button id=stopTask>停止</button></div><div role=log id=activityLog></div></div>
+  <div id=quick></div>
+  <div class=composer>
+   <input id=rules hidden placeholder="本次约束（可选），如禁止修改 tests/" aria-label="本次约束">
+   <textarea id=q rows=2 placeholder="输入问题，按 Enter 发送…" aria-label="对话输入"></textarea>
+   <div class=toolbar>
+    <select id=engine hidden aria-label="检索方式">
+     <option value=tf>TF-IDF 词频</option><option value=dense>MiniLM 语义</option>
+     <option value=hybrid>混合检索 · RRF</option><option value=symbols>函数定位 · AST + BM25 + MiniLM</option>
+     <option value=python>混合检索 · 仅 Python</option>
+    </select>
+    <span id=toolMode></span>
+    <div id=exploreControls hidden>
+     <span>仅记录置信度</span>
+     <label id=budgetLabel>Token 预算 <input id=tokenBudget type=number min=1 max=1000000000 step=1 required></label>
+    </div>
+    <button id=sendQuestion class=go aria-label=发送 data-icon=up></button>
+   </div>
+  </div>
+  <small id=hint></small>
+ </footer>
+</main>
+<dialog id=workspace aria-labelledby=spaceTitle>
+ <div class=dialogHead><h2 id=spaceTitle>工作区</h2><button data-close class=plain aria-label=关闭 data-icon=close></button></div>
+ <p id=project></p>
+ <div class=import>
+  <button id=chooseFolder><span data-icon=folder></span>导入文件夹</button><input hidden type=file webkitdirectory multiple id=folder>
+  <button id=chooseZip><span data-icon=upload></span>导入 ZIP</button><input hidden type=file accept=".zip" id=zip>
+  <button data-op=demo data-sample=TripLab>打开 TripLab 示例（旅行预算）</button>
+ </div>
+ <small>导入新项目会打开新的工作区。已有对话仍关联原项目。</small>
+ <section id=runPanel>
+  <label for=entry>Python 运行入口</label>
+  <div class=entryRow><select id=entry></select><button id=recommend>由 AI 推荐</button></div>
+  <small>推荐会将目录、说明文档和必要源码发送给模型。确认保存后，同一工作区共享此配置。</small>
+  <div class=entryRow>
+   <label>手动运行参数（Agent 可调整）<input id=arguments maxlength=2000 placeholder="例如 --city 成都 --days 3"></label>
+   <label>超时（秒）<input id=runTimeout type=number min=1 max=45 value=45 required></label>
+  </div>
+  <small>Agent 可自行选择子命令和参数，入口与超时固定。Docker 禁网，仅运行可信代码。耗时包含容器启动时间。</small>
+  <div id=runNotice role=status></div>
+  <div class=actions><button id=runNow>保存并运行</button><button id=saveEntry class=go>保存配置</button></div>
+  <pre id=runOutput hidden></pre>
+ </section>
+ <details><summary>项目文件</summary><div id=tree></div></details>
+ <small>同一工作区共享已应用的改动，导出不包含待确认的草稿。请在关闭服务前导出副本。</small>
+ <div class=actions><button class=go data-op=download><span data-icon=download></span>导出副本</button></div>
+</dialog>
+<dialog id=manage aria-labelledby=manageTitle>
+ <form id=manageForm>
+  <div class=dialogHead><h2 id=manageTitle>管理对话</h2><button type=button data-close class=plain aria-label=关闭 data-icon=close></button></div>
+  <p id=manageInfo></p>
+  <label for=chatName>对话名称</label><input id=chatName maxlength=64 required autocomplete=off>
+  <div class=actions><button type=button class=danger id=remove>删除对话</button><button type=button data-close>取消</button><button class=go>保存名称</button></div>
+ </form>
+</dialog>
+<dialog id=confirmDelete aria-labelledby=deleteTitle>
+ <h2 id=deleteTitle>删除这条对话？</h2><p id=removeText></p>
+ <div class=actions><button data-close autofocus>取消</button><button id=deleteNow>确认删除</button></div>
+</dialog>
+<dialog id=connection aria-labelledby=connectTitle>
+<form id=connectForm autocomplete=off>
+<h2 id=connectTitle>连接 DeepSeek</h2>
+<p>仅保存会立即在本机生效。验证会向 DeepSeek 查询模型列表，不发送对话或项目内容。</p>
+<label for=apiKey>API Key</label>
+<input id=apiKey type=password autocomplete=off placeholder="粘贴 sk-…" maxlength=512 autofocus>
+<small>模型问答可能发送相关源码与对话，并按用量计费。</small>
+<div id=storage hidden>
+<label style="margin:12px 0 4px"><input type=checkbox id=remember checked> 在这台 Mac 上记住密钥</label>
+<small>后端将密钥以明文保存在用户配置目录，仅当前账户可读写。取消勾选仅本页使用新密钥，保留原有存档。</small>
+<button type=button id=forget hidden style="color:#a53621;margin-top:8px">删除已保存密钥</button>
+</div>
+<div id=feedback role=status></div>
+<div class=actions><button type=button id=clearKey>断开</button><button type=button id=cancel>取消</button><button id=connect>验证并连接</button><button class=go id=saveOnly>仅保存</button></div>
+</form>
+</dialog>
+<div id=notice role=status hidden></div></body></html>

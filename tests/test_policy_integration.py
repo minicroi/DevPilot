@@ -3,7 +3,8 @@ import json
 import unittest
 from unittest.mock import patch
 import app
-from bench_agent import RULES
+
+RULES="禁止修改 tests/，修改前先跑测试，修改后必须通过测试"
 
 PASS="退出码 0\nRan 1 test in 0.01s\nOK"
 FAIL="退出码 1\nRan 1 test in 0.01s\nFAILED (failures=1)"
