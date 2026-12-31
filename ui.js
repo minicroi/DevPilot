@@ -148,7 +148,7 @@ el('connectForm').onsubmit=async e=>{
 }
 const duration=ms=>ms<1000?ms+' 毫秒':(ms/1000).toFixed(2)+' 秒'
 const number=n=>n==null?'未知':Number(n).toLocaleString('zh-CN')
-const methods={tfidf:'TF-IDF',semantic:'MiniLM',hybrid:'混合检索',python:'Python 混合检索',symbols:'函数定位'}
+const methods={tfidf:'TF-IDF',semantic:'BGE',hybrid:'混合检索',python:'Python 混合检索',symbols:'函数定位'}
 const actions={search:'搜索关键词',retrieve:'检索片段',read:'读取文件',edit:'暂存修改',run:'运行程序',ask:'询问用户',finish:'整理回答'}
 
 function fold(parent,label,cls=''){
@@ -183,7 +183,7 @@ function evidence(row,hits){
  for(const [i,h] of hits.entries()){
   const ref=h.ref||h.位置
   const ranks=Object.entries(h.ranks||{}).map(([k,v])=>(methods[k]||k)+' 第 '+v+' 名')
-  const score=h.score==null?'得分 '+h.分数:(h.ranks?'融合分 ':'相似度 ')+h.score.toFixed(5)
+  const score=h.score==null?'得分 '+h.分数:(h.ranks&&!h.ranks.BGE?'融合分 ':'相似度 ')+h.score.toFixed(5)
   const line=fold(row,'','evidence')
   const head=line.firstChild
   node(head,'span',String(i+1),'place')
@@ -195,8 +195,8 @@ function evidence(row,hits){
  }
 }
 function retrievalLabel(e){
- if(e.title.startsWith('AST · BM25'))return '函数定位 · BM25 + MiniLM'
- if(e.title==='混合检索 · RRF')return '混合检索 · TF-IDF + MiniLM'
+ if(e.title.startsWith('AST · BGE'))return '函数定位 · AST + BGE'
+ if(e.title==='混合检索 · RRF')return '混合检索 · TF-IDF + BGE'
  return e.title.split(' · ')[0]
 }
 function explorationStep(parent,d){
@@ -265,7 +265,7 @@ function explainEvent(parent,e){
 
  else if(title==='检索范围 · Python 源码')step(parent,'只检索 Python 源码',d.文件数+' 个文件')
  else if(title==='AST · 函数检索')step(parent,'按函数和方法切分',d.片段数+' 个片段 · '+d.候选数+' 个候选 · 重新编码 '+d.重新编码文件数+' 个文件')
- else if(title.startsWith('LangChain · '))step(parent,(d.复用索引?'复用':'建立')+(d.维度?' MiniLM 向量索引':' TF-IDF 词频索引'),
+ else if(title.startsWith('LangChain · '))step(parent,(d.复用索引?'复用':'建立')+(d.维度?' BGE 向量索引':' TF-IDF 词频索引'),
   number(d.片段数)+' 个片段 · '+(d.维度?d.维度+' 维向量':number(d.词表大小)+' 个词项'))
  else if(e.warning)step(parent,title,d.原因||d.反馈|| (d.上限?'请求上限 '+d.上限+' 次':'请查看原始事件。'),true)
  else if(title==='本地离线')step(parent,'本地处理','未向模型发送数据。')
@@ -549,7 +549,7 @@ function render(x){
   const draft=inputs.get(selected())
   el('q').value=draft?.text||''
   el('rules').value=draft?.rules||''
-  el('engine').value=draft?.engine||'tf'
+  el('engine').value=draft?.engine||(mode==='rag'?(x.files.some(n=>/\.py$/i.test(n))?'symbols':'dense'):'tf')
  }
  updateModes()
  sidebar()
@@ -697,7 +697,7 @@ function ask(){
  chat.scrollTop=chat.scrollHeight
  request('ask',{q,resume:!!state.waiting,config_id:state.config_id,...(agent?explorationSettings():{}),constraints:c.mode==='edit'?el('rules').value:'',
   symbols:engine==='symbols',python_only:engine==='python',hybrid:engine==='hybrid',
-  semantic:engine==='dense',deepseek_key:model&&deepseekKey||undefined})
+  tfidf:engine==='tf',semantic:engine==='dense',deepseek_key:model&&deepseekKey||undefined})
 }
 el('newChat').onclick=()=>{
  if(busy||!state)return

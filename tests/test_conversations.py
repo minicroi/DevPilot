@@ -19,6 +19,19 @@ class ConversationTests(unittest.TestCase):
         return app.chat_api(dict(op=op,chat=cid,version=chat.version,
                                  revision=chat.workspace.revision,q=q,**extra))
 
+    def test_rag_defaults_to_bge_and_respects_explicit_method(self):
+        cid = self.new("rag")
+        with patch("rag.ask", return_value="ok") as ask, patch("key_store.load", return_value="example"):
+            self.send(cid, "Where is the budget calculated?")
+            self.assertEqual(ask.call_args.kwargs["semantic"], "symbols")
+            self.send(cid, "city", tfidf=True)
+            self.assertIs(ask.call_args.kwargs["semantic"], False)
+            self.send(cid, "README", semantic=True)
+            self.assertIs(ask.call_args.kwargs["semantic"], True)
+            app.store.current.files = {"notes.md": b"budget"}
+            self.send(cid, "budget")
+            self.assertIs(ask.call_args.kwargs["semantic"], True)
+
     def test_isolation_and_fixed_mode(self):
         app.store.current.config=app.RunConfig("main.py")
         one=self.new("edit")

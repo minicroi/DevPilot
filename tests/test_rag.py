@@ -38,8 +38,8 @@ class RetrievalTests(unittest.TestCase):
         self.assertIn(docs["answer"].split("\n\n",1)[1],messages[1]["content"])
         self.assertIn("检索来源",answer["answer"])
 
-    @unittest.skipUnless(app.Path('.models/model_quantized.onnx').exists(),'本地模型尚未下载')
-    def test_local_minilm(self):
+    @unittest.skipUnless(app.Path('.models/bge-small-en-v1.5/model_quantized.onnx').exists(),'本地模型尚未下载')
+    def test_local_bge(self):
         for i,q in enumerate(['city 和 days 如何影响住宿费？','旅行预算包含哪些费用？']):
             r=app.api(dict(op='ask',rag=True,semantic=True,version=app.version,q=q))
             t=r['trace']

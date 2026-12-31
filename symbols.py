@@ -93,7 +93,7 @@ def index(items):
     return chunks, vectors, postings
 
 
-def retrieve(sources, query, trace, *, dense=True):
+def retrieve(sources, query, trace, *, dense=True, hybrid=False):
     items = tuple(sorted((p, text) for p, text in sources.items() if p.lower().endswith(".py")))
     if not items:
         return []
@@ -101,19 +101,25 @@ def retrieve(sources, query, trace, *, dense=True):
     chunks, vectors, postings = index(items)
     if not chunks:
         return []
-    lexical = np.zeros(len(chunks))
-    for term in set(tokenize(query)):
-        for i, score in postings.get(term, ()):
-            lexical[i] += score
-    channels = {"BM25": lexical}
+    channels = {}
+    if hybrid or not dense:
+        lexical = np.zeros(len(chunks))
+        for term in set(tokenize(query)):
+            for i, score in postings.get(term, ()):
+                lexical[i] += score
+        channels["BM25"] = lexical
     if dense:
-        channels["MiniLM"] = vectors @ np.asarray(encoder().embed_query(query), dtype=np.float32)
+        channels["BGE"] = vectors @ np.asarray(encoder().embed_query(query), dtype=np.float32)
     ranks = {}
     for name, scores in channels.items():
         for rank, i in enumerate(np.argsort(-scores, kind="stable")[:20], 1):
             if scores[i] > 0:
                 ranks.setdefault(int(i), {})[name] = rank
-    fused = {i: sum(1/(60+r) for r in positions.values()) for i, positions in ranks.items()}
+    if len(channels) == 1:
+        scores = next(iter(channels.values()))
+        fused = {i: float(scores[i]) for i in ranks}
+    else:
+        fused = {i: sum(1/(60+r) for r in positions.values()) for i, positions in ranks.items()}
     chosen = []
     seen = set()
     for i in sorted(fused, key=fused.get, reverse=True):

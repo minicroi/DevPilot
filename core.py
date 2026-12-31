@@ -166,7 +166,7 @@ ACTIONS = {
     "search": (dict(query="关键词"), "尚未定位调用处", ""),
     "read": (dict(path="文件名", line=1), "尚未确认入口函数", ""),
     "retrieve": (dict(method="semantic", query="具体问题"), "缺少配置生效条件",
-                 "使用 LangChain 检索当前副本。定位函数优先用 symbols（AST、BM25 与向量融合），定位 Python 实现也可用 python（限定 .py 的混合检索），跨文档和代码的问题用 hybrid，自然语言问题用 semantic，函数名或字段用 tfidf。结果仅为候选证据，必要时用 read 核对，引用文件名与行号。"),
+                 "使用 LangChain 检索当前副本。定位 Python 实现优先用 symbols（AST + BGE），尽量用英文描述代码行为，保留标识符。跨文档和代码的问题用 semantic（BGE），需要混合检索可用 hybrid 或 python（限定 .py），函数名或字段用 tfidf。结果仅为候选证据，必要时用 read 核对，引用文件名与行号。"),
     "edit": (dict(files={"路径":"完整新文件文本"}), "尚未验证修复效果", "仅在用户要求时暂存代码或文档，不省略原内容。"),
     "run": (dict(args=["--help"]), "缺少实际运行结果", "args 只填入口后的字符串数组，含所需子命令，无参数用 []。"),
     "ask": (dict(question="你更看重速度还是精度？",options=["速度","精度"]), "优化目标存在取舍", "暂停并向用户提一个具体问题，options 可省略。"),

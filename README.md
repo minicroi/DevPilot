@@ -24,7 +24,7 @@ python app.py
 | 功能 | 准备工作 |
 | --- | --- |
 | 本地离线、TF-IDF 检索 | 完成上述安装即可 |
-| 语义检索、混合检索、函数定位 | 安装 curl，在项目根目录执行 `python download_model.py`，下载并校验多语言 MiniLM 的 ONNX 模型和分词器 |
+| 语义检索、混合检索、函数定位 | 安装 curl，在项目根目录执行 `python download_model.py`，下载并校验英文 [BGE-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5) 的 ONNX 模型和分词器 |
 | RAG 问答、Agent、AI 推荐入口 | 在网页中连接 DeepSeek，模型请求可能产生费用 |
 | 运行项目或草稿 | 启动 Docker，执行 `docker pull python:3.12-alpine` 准备默认镜像 |
 
@@ -64,7 +64,17 @@ Agent 可以通过 `ask` 暂停并询问天数。在同一对话中回复「3 �
 | Agent · 只读问答 | 由模型决定是否搜索、检索或阅读文件，可向用户提问 | 是 |
 | Agent · 修改与运行 | 在只读能力上增加草稿编辑和 Docker 运行 | 是 |
 
-一般问题可以直接回答。涉及代码时，Agent 根据问题和项目摘要决定如何收集证据。普通混合检索用 RRF 合并 TF-IDF 与 MiniLM 的排名。函数定位按 Python AST 切分函数和方法，再融合 BM25 和向量检索结果。
+一般问题可以直接回答。涉及代码时，Agent 根据问题和项目摘要决定如何收集证据。
+
+### BGE 检索
+
+升级后请重新运行 `python download_model.py` 并重启服务。量化 ONNX 权重和分词器保存在 `.models/bge-small-en-v1.5/`，旧模型文件不会被加载。
+
+- 含 Python 源码的工作区新建 RAG 对话时，默认按 AST 切分函数和方法，用 BGE 向量相似度排序，按符号去重后返回最多四个片段。修改文件后复用未变文件的向量。
+- 查 README 或跨文件类型提问时，选「BGE 语义 · 全项目」。没有 Python 文件时默认使用此模式。混合检索可用 RRF 合并 TF-IDF 和 BGE 排名。仅检索模式默认使用无需下载模型的 TF-IDF。
+- BGE-small-en-v1.5 面向英文。建议保留代码标识符，并用英文描述目标行为。模型只给查询添加检索指令，按 128 token 分窗，按照有效 token 数加权合并各窗 CLS 向量并归一化。
+
+在六个 Python 包的 205 条英文函数定位样本上，AST + BGE 单路 Hit@4 为 149/205（72.7%），BM25 与 BGE 等权 RRF 为 126/205（61.5%）。查询来自函数文档字符串首行，索引前移除文档字符串，返回片段覆盖目标定义行即算命中。该指标只衡量英文函数定位，未评测中文问答。
 
 ## 运行原理
 
@@ -123,6 +133,6 @@ python -m unittest discover -s tests
 python check_rank.py
 ```
 
-测试使用模拟模型响应，无需真实 API Key。未下载 MiniLM 时，依赖本地模型的测试会跳过。`check_rank.py` 在有界状态空间中检查执行进度的递减性质。
+测试使用模拟模型响应，无需真实 API Key。未下载 BGE 时，依赖本地模型的测试会跳过。`check_rank.py` 在有界状态空间中检查执行进度的递减性质。
 
 欢迎提交 Issue 或 Pull Request。报告问题时请附上复现步骤、预期结果和实际表现，必要时提供脱敏后的 Trace。

@@ -129,7 +129,15 @@ def operate(d,chat):
             try:
                 if d.get("rag"):
                     from rag import ask
-                    answer=ask(source(files),q,model if d.get("model") else "",trace,semantic="symbols" if d.get("symbols") else "python" if d.get("python_only") else "hybrid" if d.get("hybrid") else bool(d.get("semantic")),history=history if chat.mode=="rag" else ())
+                    sources = source(files)
+                    methods = (("symbols", "symbols"), ("python_only", "python"),
+                               ("hybrid", "hybrid"), ("semantic", True), ("tfidf", False))
+                    default = False
+                    if chat.mode == "rag":
+                        default = "symbols" if any(p.lower().endswith(".py") for p in sources) else True
+                    method = next((value for key, value in methods if d.get(key)), default)
+                    answer = ask(sources, q, model if d.get("model") else "", trace,
+                                 semantic=method, history=history if chat.mode == "rag" else ())
                     changes={}
                 elif d.get("model") and model:
                     answer,changes=model_agent(files,q,history,steps,trace,readonly=d.get("allow_edit") is not True,policy=session,

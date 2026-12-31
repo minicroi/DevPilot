@@ -28,11 +28,12 @@ class AgentV3Tests(unittest.TestCase):
         self.assertTrue(result[1]["content"].endswith("unique line"))
         self.assertIn(block, second["content"])
 
-    @unittest.skipUnless(app.Path(".models/model_quantized.onnx").exists(), "MiniLM assets missing")
+    @unittest.skipUnless(app.Path(".models/bge-small-en-v1.5/model_quantized.onnx").exists(), "BGE assets missing")
     def test_symbol_tool_and_ui(self):
         app.api(dict(op="demo"))
         reply = app.api(dict(op="ask", version=app.version, rag=True, symbols=True, q="city"))
         self.assertIn(".py:L", reply["answer"])
+        self.assertEqual(reply["trace"]["events"][0]["details"]["通道"], ["BGE"])
         self.assertEqual(reply["trace"]["calls"], 0)
         files = {"f.py": b"class Foo:\n    async def run(self):\n        return 1\n"}
         evidence = set()

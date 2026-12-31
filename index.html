@@ -47,8 +47,8 @@ window.addEventListener('load',()=>{
    <textarea id=q rows=2 placeholder="输入问题，按 Enter 发送…" aria-label="对话输入"></textarea>
    <div class=toolbar>
     <select id=engine hidden aria-label="检索方式">
-     <option value=tf>TF-IDF 词频</option><option value=dense>MiniLM 语义</option>
-     <option value=hybrid>混合检索 · RRF</option><option value=symbols>函数定位 · AST + BM25 + MiniLM</option>
+     <option value=tf>TF-IDF 词频</option><option value=dense>BGE 语义 · 全项目</option>
+     <option value=hybrid>混合检索 · RRF</option><option value=symbols>函数定位 · AST + BGE</option>
      <option value=python>混合检索 · 仅 Python</option>
     </select>
     <span id=toolMode></span>

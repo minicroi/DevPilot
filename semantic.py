@@ -11,20 +11,20 @@ from download_model import ROOT
 from rag import split_files
 
 
-class MiniLM(Embeddings):
+class BGE(Embeddings):
     def __init__(self):
-        if not (ROOT / "model_quantized.onnx").exists():
-            raise RuntimeError("请先运行 python3 download_model.py 安装语义模型")
+        if not all((ROOT / f).is_file() for f in ("model_quantized.onnx", "tokenizer.json")):
+            raise RuntimeError("请先运行 python3 download_model.py 安装 BGE-small-en-v1.5")
         self.tokenizer = Tokenizer.from_file(str(ROOT / "tokenizer.json"))
         self.tokenizer.enable_truncation(max_length=128)
-        self.tokenizer.enable_padding(pad_id=self.tokenizer.token_to_id("<pad>") or 0)
+        self.tokenizer.enable_padding(pad_id=self.tokenizer.token_to_id("[PAD]") or 0)
         options = ort.SessionOptions()
         options.intra_op_num_threads = 3
         self.session = ort.InferenceSession(str(ROOT / "model_quantized.onnx"), options,
                                             providers=["CPUExecutionProvider"])
 
     def embed_documents(self, texts):
-        # Long chunks use several windows, pooled back into one vector per chunk.
+        # Weight window CLS vectors by non-padding length before L2 normalization.
         vectors = []
         for offset in range(0, len(texts), 8):
             batch = self.tokenizer.encode_batch(texts[offset:offset+8])
@@ -36,19 +36,19 @@ class MiniLM(Embeddings):
                 inputs = dict(input_ids=np.array([w.ids for _,w in group],dtype=np.int64),
                               attention_mask=mask,token_type_ids=np.zeros_like(mask))
                 hidden = self.session.run(None,{x.name:inputs[x.name] for x in self.session.get_inputs()})[0]
-                for (i,_),vec in zip(group,(hidden*mask[:,:,None]).sum(axis=1)):
-                    sums[i] += vec
+                for (i, _), vec, length in zip(group, hidden[:, 0, :], mask.sum(axis=1)):
+                    sums[i] += vec * length
             norms = np.linalg.norm(sums,axis=1,keepdims=True)
             vectors.extend((sums/np.maximum(norms,1e-12)).tolist())
         return vectors
 
     def embed_query(self, text):
-        return self.embed_documents([text])[0]
+        return self.embed_documents(["Represent this sentence for searching relevant passages: " + text])[0]
 
 
 @lru_cache(maxsize=1)
 def encoder():
-    return MiniLM()
+    return BGE()
 
 
 @lru_cache(maxsize=1)
@@ -63,7 +63,7 @@ def vector_index(items):
 def retrieve(sources, question, trace):
     before = vector_index.cache_info().hits
     store,count = vector_index(tuple(sources.items()))
-    trace.add("LangChain · MiniLM 本地向量库",片段数=count,维度=384,
+    trace.add("LangChain · BGE 本地向量库",片段数=count,维度=384,
               复用索引=vector_index.cache_info().hits>before)
     matches = store.similarity_search_with_score(question,k=4) if count else []
     return [doc.model_copy(update={"metadata":dict(doc.metadata,score=round(float(score),5))})

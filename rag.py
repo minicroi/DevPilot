@@ -148,7 +148,7 @@ def retrieve_context(sources, question, trace, semantic=False, *, evidence=None)
         docs = retrieve(sources, question, trace)
     else:
         docs = lexical(sources, question, trace)
-    method = "AST · BM25 + MiniLM · RRF" if semantic == "symbols" else ("MiniLM" if semantic else "TF-IDF")
+    method = "AST · BGE" if semantic == "symbols" else ("BGE" if semantic else "TF-IDF")
     trace.add("混合检索 · RRF" if semantic == "hybrid" else method+" · 余弦检索",问题=question,
               命中=[dict(**d.metadata,原文=d.page_content) for d in docs])
     refs = [f"[{i}] {d.metadata['ref']}" for i,d in enumerate(docs,1)]
